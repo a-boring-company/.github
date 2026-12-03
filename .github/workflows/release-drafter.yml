@@ -11,6 +11,10 @@ on:
         description: Release version. Leave empty to resolve it from labels.
         type: string
         default: ''
+    outputs:
+      release-id:
+        description: ID of the draft release, set on push.
+        value: ${{ jobs.update-release-draft.outputs.release-id }}
 
 concurrency:
   group: release-drafter-${{ github.repository }}-${{ github.event_name }}-${{ github.ref }}
@@ -19,6 +23,8 @@ concurrency:
 jobs:
   update-release-draft:
     runs-on: ubuntu-slim
+    outputs:
+      release-id: ${{ steps.draft.outputs.id }}
     steps:
       - name: Ensure SemVer bump labels exist
         if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository)
@@ -89,9 +95,12 @@ jobs:
 
             **Full changelog:** https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...TAG_PREFIX$RESOLVED_VERSION
           YAML
-          sed -i "s/TAG_PREFIX/$TAG_PREFIX/g" "$GITHUB_WORKSPACE/.github/release-drafter.yml"
+          config=$(<"$GITHUB_WORKSPACE/.github/release-drafter.yml")
+          # A quoted replacement keeps characters such as / and & literal.
+          printf '%s\n' "${config//TAG_PREFIX/"$TAG_PREFIX"}" > "$GITHUB_WORKSPACE/.github/release-drafter.yml"
 
       - name: Update release draft
+        id: draft
         uses: release-drafter/release-drafter@v7
         with:
           config-name: file:release-drafter.yml
