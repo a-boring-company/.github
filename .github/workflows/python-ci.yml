@@ -140,13 +140,13 @@ jobs:
 
       - name: Set up Node from version file
         if: ${{ steps.scope.outputs.run == 'true' && inputs.node-version-file != '' }}
-        uses: actions/setup-node@v7.0.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ${{ inputs.node-version-file }}
 
       - name: Set up explicit Node version
         if: ${{ steps.scope.outputs.run == 'true' && inputs.node-version-file == '' && inputs.node-version != '' }}
-        uses: actions/setup-node@v7.0.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
 
@@ -175,7 +175,7 @@ jobs:
 
       - name: Upload validation artifacts
         if: ${{ !cancelled() && steps.scope.outputs.run == 'true' && inputs.artifact-paths != '' }}
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ inputs.artifact-name }}
           path: ${{ inputs.artifact-paths }}
