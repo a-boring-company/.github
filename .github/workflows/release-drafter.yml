@@ -2,6 +2,15 @@ name: Canonical Release Drafter
 
 on:
   workflow_call:
+    inputs:
+      tag-prefix:
+        description: Prefix for release tags and names.
+        type: string
+        default: v
+      version:
+        description: Release version. Leave empty to resolve it from labels.
+        type: string
+        default: ''
 
 concurrency:
   group: release-drafter-${{ github.repository }}-${{ github.event_name }}-${{ github.ref }}
@@ -50,11 +59,13 @@ jobs:
 
       - name: Write Release Drafter config
         shell: bash
+        env:
+          TAG_PREFIX: ${{ inputs.tag-prefix }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/.github"
           cat > "$GITHUB_WORKSPACE/.github/release-drafter.yml" <<'YAML'
-          name-template: 'v$RESOLVED_VERSION'
-          tag-template: 'v$RESOLVED_VERSION'
+          name-template: 'TAG_PREFIX$RESOLVED_VERSION'
+          tag-template: 'TAG_PREFIX$RESOLVED_VERSION'
 
           categories:
             - type: version-resolver
@@ -76,11 +87,13 @@ jobs:
 
             $CHANGES
 
-            **Full changelog:** https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
+            **Full changelog:** https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...TAG_PREFIX$RESOLVED_VERSION
           YAML
+          sed -i "s/TAG_PREFIX/$TAG_PREFIX/g" "$GITHUB_WORKSPACE/.github/release-drafter.yml"
 
       - name: Update release draft
         uses: release-drafter/release-drafter@v7
         with:
           config-name: file:release-drafter.yml
           dry-run: ${{ github.event_name == 'pull_request' }}
+          version: ${{ inputs.version }}
