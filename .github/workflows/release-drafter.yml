@@ -2,6 +2,19 @@ name: Canonical Release Drafter
 
 on:
   workflow_call:
+    inputs:
+      tag-prefix:
+        description: Prefix for release tags and names.
+        type: string
+        default: v
+      version:
+        description: Release version. Leave empty to resolve it from labels.
+        type: string
+        default: ''
+    outputs:
+      release-id:
+        description: ID of the draft release, set on push.
+        value: ${{ jobs.update-release-draft.outputs.release-id }}
 
 concurrency:
   group: release-drafter-${{ github.repository }}-${{ github.event_name }}-${{ github.ref }}
@@ -10,6 +23,8 @@ concurrency:
 jobs:
   update-release-draft:
     runs-on: ubuntu-slim
+    outputs:
+      release-id: ${{ steps.draft.outputs.id }}
     steps:
       - name: Ensure SemVer bump labels exist
         if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository)
@@ -50,11 +65,13 @@ jobs:
 
       - name: Write Release Drafter config
         shell: bash
+        env:
+          TAG_PREFIX: ${{ inputs.tag-prefix }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/.github"
           cat > "$GITHUB_WORKSPACE/.github/release-drafter.yml" <<'YAML'
-          name-template: 'v$RESOLVED_VERSION'
-          tag-template: 'v$RESOLVED_VERSION'
+          name-template: 'TAG_PREFIX$RESOLVED_VERSION'
+          tag-template: 'TAG_PREFIX$RESOLVED_VERSION'
 
           categories:
             - type: version-resolver
@@ -76,11 +93,16 @@ jobs:
 
             $CHANGES
 
-            **Full changelog:** https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
+            **Full changelog:** https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...TAG_PREFIX$RESOLVED_VERSION
           YAML
+          config=$(<"$GITHUB_WORKSPACE/.github/release-drafter.yml")
+          # A quoted replacement keeps characters such as / and & literal.
+          printf '%s\n' "${config//TAG_PREFIX/"$TAG_PREFIX"}" > "$GITHUB_WORKSPACE/.github/release-drafter.yml"
 
       - name: Update release draft
+        id: draft
         uses: release-drafter/release-drafter@v7
         with:
           config-name: file:release-drafter.yml
           dry-run: ${{ github.event_name == 'pull_request' }}
+          version: ${{ inputs.version }}
