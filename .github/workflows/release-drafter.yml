@@ -28,7 +28,7 @@ jobs:
     steps:
       - name: Ensure SemVer bump labels exist
         if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository)
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        uses: actions/github-script@v9
         with:
           script: |
             const required = [
@@ -101,7 +101,7 @@ jobs:
 
       - name: Update release draft
         id: draft
-        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        uses: release-drafter/release-drafter@v7
         with:
           config-name: file:release-drafter.yml
           dry-run: ${{ github.event_name == 'pull_request' }}
