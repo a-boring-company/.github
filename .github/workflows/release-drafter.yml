@@ -101,7 +101,7 @@ jobs:
 
       - name: Update release draft
         id: draft
-        uses: release-drafter/release-drafter@v7
+        uses: release-drafter/release-drafter@v8
         with:
           config-name: file:release-drafter.yml
           dry-run: ${{ github.event_name == 'pull_request' }}
